@@ -48,6 +48,7 @@ VISEMES: dict[str, tuple[float, float, float]] = {
     "MBP": (0.00, 0.00, 1.00),   # m, b, p — lips pressed shut
     "FV": (0.10, 0.22, 0.55),    # f, v — lower lip to the teeth
     "S":  (0.16, 0.42, 0.00),    # s, ş, z, c, ç, j
+    "CH": (0.25, -0.20, 0.00),   # ch, j, tʃ, dʒ
     "L":  (0.36, 0.18, 0.00),    # l
     "TD": (0.28, 0.12, 0.00),    # t, d, n
     "K":  (0.30, -0.04, 0.00),   # k, g, ğ, h
@@ -57,7 +58,7 @@ VISEMES: dict[str, tuple[float, float, float]] = {
 # Relative duration of each class. Vowels carry the syllable; plosives are a tap.
 _DUR = {"REST": 1.0, "AA": 1.15, "E": 1.05, "I": 1.0, "O": 1.1, "U": 1.05,
         "MBP": 0.5, "FV": 0.8, "S": 0.9, "L": 0.65, "TD": 0.5, "K": 0.55,
-        "R": 0.55}
+        "R": 0.55, "CH": 0.85}
 
 # Articulation is a property of the *sound*, not of a language, so the table is
 # keyed on the 26 bare Latin letters and every script reaches it by reduction:
@@ -156,7 +157,38 @@ def coverage(text: str) -> float:
     return sum(1 for c in letters if to_latin(c)) / len(letters)
 
 
-def text_to_visemes(text: str) -> list[tuple[str, float]]:
+def _portuguese_sound(s, i):
+    char = s[i]
+    pair = s[i:i + 2]
+    following = s[i + 1:i + 2]
+    after = s[i + 2:i + 3]
+    end = not following.isalpha()
+    digraphs = {"ch": "CH", "lh": "L", "nh": "TD", "rr": "R", "ss": "S"}
+    if pair in digraphs:
+        return digraphs[pair], 2
+    if pair in ("qu", "gu") and to_latin(after) in ("e", "i"):
+        return "K", 2
+    if char in "mn" and i and to_latin(s[i - 1]) in ("a","e","i","o","u") and to_latin(following) not in ("a","e","i","o","u"):
+        return None, 1  # Nasalização da vogal anterior.
+    if char in "cg":
+        soft = to_latin(following) in ("e", "i")
+        return (("S" if char == "c" else "CH") if soft else "K"), 1
+    if char in "td" and (following in ("i", "í") or (following == "e" and not after.isalpha())):
+        return "CH", 1
+    if char == "l" and end:
+        return "U", 1
+    if char in ("e", "o") and end and i and s[i - 1].isalpha():
+        return ("I" if char == "e" else "U"), 1
+    if char in ("j", "x"):
+        return "CH", 1
+    if char == "ç":
+        return "S", 1
+    if char == "h":
+        return None, 1
+    return _LETTER.get(to_latin(char)), 1
+
+
+def text_to_visemes(text: str, portuguese: bool = False) -> list[tuple[str, float]]:
     """Split a line of speech into (viseme, duration-weight) pairs.
 
     Returns [] for scripts whose written form does not reveal pronunciation, so
@@ -185,7 +217,12 @@ def text_to_visemes(text: str) -> list[tuple[str, float]]:
         # Digraphs are an orthographic quirk of Latin spelling; check them on
         # the reduced letters so "SCH"/"Sch" and accented forms match too.
         two = to_latin(ch) + (to_latin(s[i + 1]) if i + 1 < n else "")
-        if len(two) == 2 and two in _DIGRAPH:
+        if portuguese:
+            v, consumed = _portuguese_sound(s, i)
+            i += consumed
+            if v is None:
+                continue
+        elif len(two) == 2 and two in _DIGRAPH:
             v = _DIGRAPH[two]
             i += 2
         else:
@@ -217,18 +254,19 @@ class VisemeStream:
     _MIN_STEP = 0.045
     _MAX_STEP = 0.105
 
-    def __init__(self) -> None:
+    def __init__(self, portuguese: bool = False) -> None:
+        self.portuguese = portuguese
         self._q: deque[tuple[str, float]] = deque()
         self._cur = ("REST", 1.0)
-        self._carry = 0.0
+        self._carry = 1.0
 
     def reset(self) -> None:
         self._q.clear()
         self._cur = ("REST", 1.0)
-        self._carry = 0.0
+        self._carry = 1.0
 
     def feed_text(self, text: str) -> None:
-        for item in text_to_visemes(text):
+        for item in text_to_visemes(text, self.portuguese):
             self._q.append(item)
         # Never let a stalled turn pile up an unbounded backlog.
         while len(self._q) > 600:
@@ -244,14 +282,14 @@ class VisemeStream:
         backlog = min(1.0, len(self._q) / 45.0)
         return self._MAX_STEP - (self._MAX_STEP - self._MIN_STEP) * backlog
 
-    def frames(self, audio, hop: float):
+    def frames(self, audio, hop: float, *, named=False):
         """Blend audio frames [(level, openness, width)] with the text queue."""
         out = []
         for level, a_open, a_wide in audio:
             if level <= 0.0:
                 # Silence: let the queue wait rather than burning through it
                 # during a pause, or the mouth ends up ahead of the voice.
-                out.append((0.0, 0.0, 0.0))
+                out.append((0.0, 0.0, 0.0, "Neutral") if named else (0.0, 0.0, 0.0))
                 continue
 
             self._carry += hop / max(1e-3, self._step_seconds() * self._cur[1])
@@ -259,7 +297,8 @@ class VisemeStream:
                 self._cur = self._q.popleft()
                 self._carry -= 1.0
             if self._carry >= 1.0:
-                self._carry = 1.0          # queue empty — hold the last shape
+                self._carry = 1.0
+                self._cur = ("REST", 1.0)  # Transcript exhausted; follow the spectrum.
 
             t_open, t_wide, closure = VISEMES.get(self._cur[0], VISEMES["REST"])
             if self._q or self._cur[0] != "REST":
@@ -271,5 +310,13 @@ class VisemeStream:
                 o, w = a_open, a_wide
                 closure = 0.0
             o *= 1.0 - closure
-            out.append((level, max(0.0, min(1.0, o)), max(-1.0, min(1.0, w))))
+            frame = (level, max(0.0, min(1.0, o)), max(-1.0, min(1.0, w)))
+            if named:
+                key = self._cur[0]
+                if key == "REST" and not self._q:
+                    # Nearest vowel in the already measured F1/F2-derived space.
+                    key = min(("AA","E","I","O","U"), key=lambda v:
+                              (VISEMES[v][0] - a_open)**2 + (VISEMES[v][1] - a_wide)**2)
+                frame += ({"S": "SZ", "K": "KG", "REST": "Neutral"}.get(key, key),)
+            out.append(frame)
         return out

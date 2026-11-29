@@ -68,6 +68,35 @@ async function verify() {
   report.deslocamento_maximo_mm = Object.fromEntries(['pele','cilios_e_sobrancelhas','globos','boca','jaqueta'].map((name,i) => [name,maxMm[i]]));
   report.deslocamento_maximo_face_fora_das_palpebras_mm = otherFace*1000;
   check(maxMm[0]>4 && maxMm[1]>4 && maxMm.slice(2).every(d => d < .001), 'Deformação inesperada na piscada');
+  // Four insertion rings on Leon's right upper lid. Compare their motion
+  // with fixed barycentric landmarks on the skin, throughout both strokes.
+  const attachments = [
+    [[10518,10520,10523,10526], [1418,10700,10693], [.16894930,.32583984,.50521086]],
+    [[9901,9902,9905,9909], [10691,10692,10699], [.14006615,.48590366,.37403019]],
+    [[8588,8590,8593,8597], [10694,10689,10686], [.84975226,.07318354,.07706420]],
+    [[5619,5620,5623,5628], [10830,1116,10718], [.66114297,.27525717,.06359986]],
+  ];
+  const point = (mesh,i) => mesh.getVertexPosition(i,new T.Vector3()).applyMatrix4(mesh.matrixWorld);
+  function rootOffset([ring,tri,bary]) {
+    const offset = new T.Vector3();
+    ring.forEach(i=>offset.addScaledVector(point(lashes,i),1/ring.length));
+    const [a,b,c] = tri.map(i=>point(skin,i));
+    [a,b,c].forEach((p,j)=>offset.addScaledVector(p,-bary[j]));
+    // The resting gap rotates with the eyelid. Measure slip in its tangent frame.
+    const x = b.clone().sub(a).normalize();
+    const z = x.clone().cross(c.clone().sub(a)).normalize();
+    const y = z.clone().cross(x);
+    return new T.Vector3(offset.dot(x),offset.dot(y),offset.dot(z));
+  }
+  pose(0);
+  const restOffsets = attachments.map(rootOffset);
+  let drift = 0;
+  for (let frame=0; frame<=36; frame++) {
+    pose(.296*frame/36);
+    attachments.forEach((a,i)=>{ drift=Math.max(drift,rootOffset(a).distanceTo(restOffsets[i])*1000); });
+  }
+  report.desvio_maximo_quatro_raizes_cilios_direitos_mm = drift;
+  check(drift < .5, 'Desvio das raízes dos cílios direitos em mm: '+drift.toFixed(3));
   pose(.31);
   check(maxDistance(open[0],vertices(skin)) < 1e-6, 'Pele não retornou ao repouso');
   blink.stop();

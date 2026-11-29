@@ -15,7 +15,10 @@
 {"imports":{"three":"../visualizador/node_modules/three/build/three.module.js","three/addons/":"../visualizador/node_modules/three/examples/jsm/"}}
 </script>
 <script type="module">
-  if (new URLSearchParams(location.search).has('comportamento')) {
+  if (new URLSearchParams(location.search).has('fala')) {
+    document.querySelector('#frames').style.gridTemplateColumns='repeat(3,minmax(0,1fr))';
+    await import('./fala.js');
+  } else if (new URLSearchParams(location.search).has('comportamento')) {
     await import('./comportamento.js');
   } else {
     await import('./verificar.js');

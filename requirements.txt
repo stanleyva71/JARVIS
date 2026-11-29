@@ -9,11 +9,9 @@
 # Atualizações menores e de correção continuam sendo instaladas normalmente.
 
 # ── Núcleo: interface, áudio e Gemini Live ────────────────────────────────────
-# PyQt6 e numpy também dão suporte ao avatar holográfico: a cabeça é renderizada
-# por software com QPainter e posicionada com numpy. Assim, o rosto não precisa
-# de pacote adicional, OpenGL ou GPU. Nenhuma dependência abaixo foi adicionada
-# especificamente para esse recurso.
+# O HUD renderiza o Leon em WebGL no Qt WebEngine.
 PyQt6>=6.6,<7
+PyQt6-WebEngine>=6.6,<7
 sounddevice>=0.4,<1
 numpy>=1.24,<3
 google-genai>=2.8.0,<3

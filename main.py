@@ -197,7 +197,7 @@ def _pcm_visemes(samples, sr: int = 24000):
     """
     try:
         x = np.asarray(samples, dtype=np.float32)
-        if x.size < _VIS_WIN:
+        if not x.size:
             return []
         win = np.hanning(_VIS_WIN).astype(np.float32)
         freqs = np.fft.rfftfreq(_VIS_WIN, 1.0 / sr)
@@ -686,7 +686,8 @@ class JarvisLive:
         self._rx_deadline          = None
         # Transcript-driven mouth shapes for the avatar. Fed from the receive
         # loop as words arrive, drained by the playback loop against the audio.
-        self._visemes              = VisemeStream()
+        self._visemes              = VisemeStream(portuguese=True)
+        self._viseme_epoch         = 0
         self._last_out_logged      = ""      # de-dupes a re-sent transcript tail
         # Push-to-talk
         self._ptt_enabled          = False
@@ -1191,8 +1192,7 @@ class JarvisLive:
                 print(f"[JARVIS] ✋ Interrupted — {drained} audio chunks discarded")
         self.set_speaking(False)
         # The words we were about to mouth are never going to be spoken now.
-        self._visemes.reset()
-        self._play_cursor = 0.0     # next batch starts a fresh timeline
+        self._reset_mouth()
         if self._turn_done_event:
             self._turn_done_event.clear()
         # Draining the queue stops the speakers, but a local engine is still
@@ -1204,6 +1204,14 @@ class JarvisLive:
             except Exception:
                 pass
         self.ui.write_log("SYS: " + _t("Interrupted — listening..."))
+
+    def _reset_mouth(self) -> None:
+        self._viseme_epoch = getattr(self, "_viseme_epoch", 0) + 1
+        self._visemes.reset()
+        self._play_cursor = 0.0
+        clear = getattr(self.ui, "clear_visemes", None)
+        if clear is not None:
+            clear(self._viseme_epoch)
 
     def _cancel_fish_audio(self) -> None:
         queue = self._fish_tts_queue
@@ -2175,11 +2183,14 @@ class JarvisLive:
                         self._turn_done_event
                         and self._turn_done_event.is_set()
                         and self.audio_in_queue.empty()
+                        and time.time() >= self._play_cursor
                     ):
                         self.set_speaking(False)
                         self._turn_done_event.clear()
+                        self._reset_mouth()
                     continue
 
+                epoch = self._viseme_epoch
                 self.set_speaking(True)
 
                 # Batch all immediately-available chunks into one write to reduce
@@ -2227,8 +2238,8 @@ class JarvisLive:
                     # shift everything after it out of step with the audio.
                     self._play_cursor += pcm.size / RECEIVE_SAMPLE_RATE
                     if frames:
-                        frames = self._visemes.frames(frames, hop)
-                        self.ui.push_visemes(frames, hop, at)
+                        frames = self._visemes.frames(frames, hop, named=True)
+                        self.ui.push_visemes(frames, hop, at, pcm.size / RECEIVE_SAMPLE_RATE, epoch)
                         # Barge-in needs to know what we are playing, not just
                         # how loud: the guard subtracts this from the microphone.
                         self._out_level = max(f[0] for f in frames)
@@ -2250,6 +2261,7 @@ class JarvisLive:
             print(f"[JARVIS] ❌ Play: {e}")
             raise
         finally:
+            self._reset_mouth()
             self.set_speaking(False)
             stream.stop()
             stream.close()

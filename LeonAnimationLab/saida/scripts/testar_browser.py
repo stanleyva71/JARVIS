@@ -11,15 +11,15 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def run(behavior=False):
+def run(behavior=False, speech=False):
     handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(ROOT))
     with http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
             with sync_playwright() as playwright:
-                browser = playwright.chromium.launch(args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
+                browser = playwright.chromium.launch(args=["--autoplay-policy=no-user-gesture-required", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
                 page = browser.new_page(viewport={"width": 1140, "height": 780}, device_scale_factor=1)
-                query = "?comportamento" if behavior else ""
+                query = "?fala" if speech else "?comportamento" if behavior else ""
                 page.goto(f"http://127.0.0.1:{server.server_port}/validacao/{query}", wait_until="domcontentloaded")
                 page.wait_for_selector("body[data-result]", timeout=240000)
                 status = page.locator("#status").inner_text()
@@ -28,8 +28,8 @@ def run(behavior=False):
                 if page.locator("body").get_attribute("data-result") != "ok":
                     raise RuntimeError(status)
                 report["chromium"] = browser.version
-                (ROOT / "validacao" / ("comportamento.json" if behavior else "resultado.json")).write_text(json.dumps(report, indent=2)+"\n")
-                page.locator("#frames").screenshot(path=ROOT / "validacao" / ("olhar.png" if behavior else "piscada.png"))
+                (ROOT / "validacao" / ("fala.json" if speech else "comportamento.json" if behavior else "resultado.json")).write_text(json.dumps(report, indent=2)+"\n")
+                page.locator("#frames").screenshot(path=ROOT / "validacao" / ("fala.png" if speech else "olhar.png" if behavior else "piscada.png"))
                 browser.close()
         finally:
             server.shutdown()
@@ -38,4 +38,6 @@ def run(behavior=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--comportamento", action="store_true")
-    run(parser.parse_args().comportamento)
+    parser.add_argument("--fala", action="store_true")
+    args = parser.parse_args()
+    run(args.comportamento, args.fala)

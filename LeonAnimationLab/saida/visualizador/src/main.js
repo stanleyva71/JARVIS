@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import modelURL from '../../leon_animated.glb?url';
+import modelURL from '../../leon_lipsync.glb?url';
+import { speechControls } from './speech/controls.js';
 import { LeonBehavior } from './behavior.js';
 
 const $ = id => document.getElementById(id);
@@ -95,12 +96,14 @@ async function start() {
   }
   $('in').onclick = () => zoom(.8);
   $('out').onclick = () => zoom(1.25);
+  const updateSpeech = speechControls(gltf.scene,gltf.animations);
   let last;
   renderer.setAnimationLoop(ms => {
     const seconds = last === undefined ? 0 : Math.min((ms-last)/1000, .1);
     last = ms;
     orbit.update();
     motion.update(seconds,camera);
+    updateSpeech();
     const mode = motion.attention.mode;
     if (mode !== displayedTarget) {
       $('aim-state').textContent = targets[mode];
@@ -117,6 +120,6 @@ canvas.addEventListener('webglcontextlost', () => {
 });
 start().catch(err => {
   status.hidden = false;
-  status.textContent = 'Falha ao abrir o modelo. Confira o arquivo leon_animated.glb e a disponibilidade do WebGL 2.';
+  status.textContent = 'Falha ao abrir o modelo. Confira o arquivo leon_lipsync.glb e a disponibilidade do WebGL 2.';
   console.error(err);
 });

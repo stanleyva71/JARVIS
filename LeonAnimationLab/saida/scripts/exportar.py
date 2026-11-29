@@ -10,6 +10,7 @@ import tempfile
 from pathlib import Path
 
 import numpy as np
+from cilios import bind_right_lashes
 
 SAIDA = Path(__file__).resolve().parents[1]
 SOURCE = SAIDA / "leon_original.glb"
@@ -62,13 +63,15 @@ class ClipWriter:
         for root in doc["scenes"][doc.get("scene", 0)]["nodes"]:
             walk(root, np.eye(3))
 
-    def accessor(self, values, kind):
-        array = np.array(values, dtype="<f4")
+    def accessor(self, values, kind, *, component=5126, target=None):
+        array = np.array(values, dtype={5126: "<f4", 5123: "<u2"}[component])
         views = self.doc["bufferViews"]
         view = {"buffer": 0, "byteOffset": self.start + len(self.data), "byteLength": array.nbytes}
+        if target is not None:
+            view["target"] = target
         views.append(view)
         self.data.extend(array.tobytes())
-        entry = {"bufferView": len(views)-1, "count": len(array), "componentType": 5126, "type": kind}
+        entry = {"bufferView": len(views)-1, "count": len(array), "componentType": component, "type": kind}
         if kind == "SCALAR":
             entry.update(min=[float(array.min())], max=[float(array.max())])
         self.doc["accessors"].append(entry)
@@ -154,6 +157,7 @@ def export():
         writer = ClipWriter(doc, size)
         blink(writer)
         idle(writer)
+        bind_right_lashes(writer, source)
         size += len(writer.data)
         doc["buffers"][0]["byteLength"] = size
         header = json.dumps(doc, separators=(",", ":")).encode()

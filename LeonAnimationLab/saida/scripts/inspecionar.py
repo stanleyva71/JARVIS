@@ -5,6 +5,9 @@ import struct
 from pathlib import Path
 
 from exportar import OUTPUT, SAIDA, SOURCE, SOURCE_SHA, read_header
+from cilios import read_accessor
+from copy import deepcopy
+import numpy as np
 
 
 def sha(path):
@@ -24,8 +27,26 @@ def inspect():
         # Everything except appended animation records must be byte- or value-identical.
         for key in ("accessors", "bufferViews"):
             assert final[key][:len(doc[key])] == doc[key]
-        for key in doc.keys() - {"accessors", "bufferViews", "buffers", "materials"}:
+        for key in doc.keys() - {"accessors", "bufferViews", "buffers", "materials", "meshes"}:
             assert doc[key] == final[key], key
+        expected_meshes = deepcopy(doc["meshes"])
+        lash_attrs = expected_meshes[2]["primitives"][0]["attributes"]
+        exported = final["meshes"][2]["primitives"][0]["attributes"]
+        dst_start = dst.tell()
+        j, w = [read_accessor(src, bin_start, doc, lash_attrs[k]) for k in ("JOINTS_0","WEIGHTS_0")]
+        lid = [i for i,n in enumerate(doc["skins"][0]["joints"])
+               if doc["nodes"][n]["name"].startswith("head eyelid right upper ")]
+        corrected = (np.isin(j,lid) & (w>0)).any(axis=1)
+        for key, original in (("JOINTS_0",j), ("WEIGHTS_0",w)):
+            lash_attrs[key] = exported[key]
+            actual = read_accessor(dst, dst_start, final, exported[key])
+            assert np.array_equal(actual[~corrected], original[~corrected])
+            assert not np.array_equal(actual[corrected], original[corrected])
+            if key == "WEIGHTS_0":
+                assert np.allclose(actual.sum(axis=1), 1, atol=1e-5)
+        assert final["meshes"] == expected_meshes
+        src.seek(bin_start)
+        dst.seek(dst_start)
         assert final["materials"][:2] == doc["materials"][:2]
         assert final["materials"][3:] == doc["materials"][3:]
         assert final["materials"][2]["pbrMetallicRoughness"]["baseColorFactor"] == [0.055, 0.028, 0.018, 1.0]

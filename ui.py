@@ -59,6 +59,12 @@ from PyQt6.QtWidgets import (
 from core.i18n import t
 
 try:
+    from core.leon_view import LeonView
+except (ImportError, OSError) as exc:
+    LeonView = None
+    print(f"[Leon] WebEngine indisponível ({exc}). Usando o HUD holográfico.")
+
+try:
     from core.avatar import HoloAvatar
 except Exception:      # pragma: no cover — HUD must never die over cosmetics
     HoloAvatar = None
@@ -429,6 +435,10 @@ class _SysMetrics:
 _metrics = _SysMetrics()
 
 class HudCanvas(QWidget):
+    viseme_batch = pyqtSignal(object, float, float, float, int)
+    viseme_reset = pyqtSignal(int)
+    gaze_requested = pyqtSignal(float, float, float)
+
     def __init__(self, face_path: str, assistant_name: str = "J.A.R.V.I.S", parent=None):
         super().__init__(parent)
         self.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent)
@@ -457,6 +467,12 @@ class HudCanvas(QWidget):
             self.hud_style = get_hud_style()
         except Exception:
             self.hud_style = "face"
+        self._leon = None
+        self._leon_attempted = False
+        self._speech_epoch = 0
+        self.viseme_batch.connect(self.push_visemes)
+        self.viseme_reset.connect(self._clear_visemes)
+        self.gaze_requested.connect(self.glance)
         self._core_phase = 0.0
 
         self._tick       = 0
@@ -494,15 +510,56 @@ class HudCanvas(QWidget):
         self._tmr.timeout.connect(self._step)
         self._tmr.start(16)
 
+    def set_hud_style(self, style):
+        self.hud_style = style
+        if style == "face" and not self._leon_attempted and LeonView is not None:
+            self._leon_attempted = True
+            try:
+                self._leon = LeonView(BASE_DIR / "assets" / "avatar" / "leon", self)
+                self._place_leon()
+            except (OSError, RuntimeError) as exc:
+                print(f"[Leon] Usando o HUD holográfico. {exc}")
+        if self._leon is not None:
+            self._leon.setVisible(style == "face" and self._leon.ready)
+        self.update()
+
+    def _place_leon(self):
+        if self._leon is not None:
+            w, h = self.width(), self.height()
+            status_top = h / 2 + min(w, h) * .40
+            self._leon.setGeometry(0, 12, w, max(1, int(status_top) - 24))
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        self.set_hud_style(self.hud_style)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._place_leon()
+
+    @property
+    def _showing_leon(self):
+        return self.hud_style == "face" and self._leon is not None and self._leon.ready
+
+    def _clear_visemes(self, epoch):
+        if epoch < self._speech_epoch:
+            return
+        self._speech_epoch = epoch
+        self._visemes = self._vis_i = None
+        if self._leon is not None:
+            self._leon.bridge.neutral.emit()
+
     def glance(self, dx: float, dy: float, hold: float = 1.1) -> None:
         """Ask the avatar to look somewhere for a moment (see HoloAvatar.glance)."""
         try:
-            if self._avatar is not None:
+            if self._showing_leon:
+                self._leon.bridge.glance.emit(dx, dy, hold)
+            elif self._avatar is not None:
                 self._avatar.glance(dx, dy, hold)
         except Exception:
             pass
 
-    def push_visemes(self, frames, hop: float, at: float) -> None:
+    def push_visemes(self, frames, hop: float, at: float, duration: float = 0., epoch: int = 0) -> None:
         """Thread-safe: hand over a schedule of (level, openness, width) frames.
 
         The playback thread writes up to 200 ms of audio in one go, so a single
@@ -525,11 +582,16 @@ class HudCanvas(QWidget):
         falling into a gap at every chunk boundary and having to climb back out.
         """
         try:
-            if not frames:
+            if not frames or epoch < self._speech_epoch:
                 return
+            if epoch > self._speech_epoch:
+                self._clear_visemes(epoch)
+            if self._leon is not None and len(frames[0]) == 4:
+                self._leon.bridge.schedule.emit([list(frame) for frame in frames], at, hop,
+                                                duration or len(frames) * hop)
             hop = max(1e-3, float(hop))
             at = float(at)
-            new = list(frames)
+            new = [frame[:3] for frame in frames]
             cur = self._visemes
             if cur is not None:
                 old, t0, ohop = cur
@@ -597,7 +659,7 @@ class HudCanvas(QWidget):
         sched = self._visemes
         if sched is not None:
             frames, t0, hop = sched
-            i = int((now - t0) / hop)
+            i = math.floor((now - t0) / hop)
             if 0 <= i < len(frames):
                 # Hand over *every* frame since the last tick, not just the one
                 # under the cursor. This timer runs at 60 Hz but the paint is
@@ -632,7 +694,9 @@ class HudCanvas(QWidget):
         # starts talking. Same lesson the head's sway taught.
         self._core_phase += min(0.10, max(0.0, dt))
 
-        if self._avatar is not None and self.hud_style == "face":
+        if self._showing_leon:
+            pass  # The embedded WebGL view advances its own animation loop.
+        elif self._avatar is not None and self.hud_style == "face":
             self._avatar.step(dt, amp, speaking=self.speaking,
                               muted=self.muted, state=self.state,
                               v_open=v_open, v_wide=v_wide or 0.0,
@@ -889,7 +953,9 @@ class HudCanvas(QWidget):
         # capped by width, so it fills the HUD at any window size — including
         # fullscreen — without ever colliding with the status text below.
         _sy_status = cy + fw * 0.40
-        if self._avatar is not None and self.hud_style == "face":
+        if self._showing_leon:
+            pass  # Transparent child above the grid, inside the same band.
+        elif self._avatar is not None and self.hud_style == "face":
             _band_t = 12.0
             _band_h = max(60.0, _sy_status - 12.0 - _band_t)
             _r_head = min(fw * 0.355, _band_h / (self._avatar.SPAN + 0.08))
@@ -7063,8 +7129,7 @@ class MainWindow(QMainWindow):
         want = "core" if get_hud_style() == "face" else "face"
         save_hud_style(want)
         try:
-            self.hud.hud_style = want
-            self.hud.update()
+            self.hud.set_hud_style(want)
         except Exception:
             pass
         self._refresh_hud_btn()
@@ -7587,6 +7652,10 @@ class JarvisUI:
     def __init__(self, face_path: str, size=None):
         _set_windows_app_id()
         _apply_ui_scale()
+        if LeonView is not None and sys.platform.startswith("linux") and os.environ.get("DISPLAY") and not os.environ.get("WAYLAND_DISPLAY"):
+            # Share Chromium's EGL textures on X11, including Mesa drivers
+            # which cannot allocate the scanout buffers requested by GLX.
+            os.environ.setdefault("QT_XCB_GL_INTEGRATION", "xcb_egl")
         self._app = QApplication.instance() or QApplication(sys.argv)
         self._app.setStyle("Fusion")
         self._app.setFont(QFont("Segoe UI", 10))
@@ -7711,8 +7780,7 @@ class JarvisUI:
     def glance(self, dx: float, dy: float, hold: float = 1.1) -> None:
         """Ask the avatar to look somewhere for a moment (see HoloAvatar.glance)."""
         try:
-            if self._avatar is not None:
-                self._avatar.glance(dx, dy, hold)
+            self._win.hud.gaze_requested.emit(dx, dy, hold)
         except Exception:
             pass
 
@@ -7732,14 +7800,17 @@ class JarvisUI:
     def on_push_to_talk(self, cb):
         self._win.on_push_to_talk = cb
 
-    def push_visemes(self, frames, hop: float, at: float) -> None:
+    def push_visemes(self, frames, hop: float, at: float, duration: float = 0., epoch: int = 0) -> None:
         """Thread-safe: post a schedule of (level, openness, width) mouth frames
         for JARVIS's own speech. `at` is the wall-clock time the batch begins to
         sound, not the time of the call. See HudCanvas.push_visemes()."""
         try:
-            self._win.hud.push_visemes(frames, hop, at)
+            self._win.hud.viseme_batch.emit(frames, hop, at, duration, epoch)
         except Exception:
             pass
+
+    def clear_visemes(self, epoch: int) -> None:
+        self._win.hud.viseme_reset.emit(epoch)
 
     def notify_phone_connected(self) -> None:
         self._win.notify_phone_connected()

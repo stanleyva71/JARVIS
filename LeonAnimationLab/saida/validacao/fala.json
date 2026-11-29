@@ -1,0 +1,108 @@
+{
+  "largura_comissuras_repouso_mm": 47.72,
+  "poses": {
+    "Neutral": {
+      "variacao_largura_mm": 0,
+      "abertura_central_adicional_mm": 0,
+      "projecao_labial_media_mm": 0,
+      "queda_maxima_arcada_inferior_mm": 0
+    },
+    "AA": {
+      "variacao_largura_mm": 0,
+      "abertura_central_adicional_mm": 8.53,
+      "projecao_labial_media_mm": -3.17,
+      "queda_maxima_arcada_inferior_mm": 7.05
+    },
+    "E": {
+      "variacao_largura_mm": 0.35,
+      "abertura_central_adicional_mm": 4.24,
+      "projecao_labial_media_mm": -1.42,
+      "queda_maxima_arcada_inferior_mm": 3.38
+    },
+    "I": {
+      "variacao_largura_mm": -0.39,
+      "abertura_central_adicional_mm": 2.49,
+      "projecao_labial_media_mm": -0.46,
+      "queda_maxima_arcada_inferior_mm": 1.71
+    },
+    "O": {
+      "variacao_largura_mm": -7.62,
+      "abertura_central_adicional_mm": 8.18,
+      "projecao_labial_media_mm": 2.38,
+      "queda_maxima_arcada_inferior_mm": 5.63
+    },
+    "U": {
+      "variacao_largura_mm": -8.98,
+      "abertura_central_adicional_mm": 3.54,
+      "projecao_labial_media_mm": 4.44,
+      "queda_maxima_arcada_inferior_mm": 2.58
+    },
+    "MBP": {
+      "variacao_largura_mm": -0.49,
+      "abertura_central_adicional_mm": -0.69,
+      "projecao_labial_media_mm": 0.58,
+      "queda_maxima_arcada_inferior_mm": 0
+    },
+    "FV": {
+      "variacao_largura_mm": 0,
+      "abertura_central_adicional_mm": 4.8,
+      "projecao_labial_media_mm": -2.25,
+      "queda_maxima_arcada_inferior_mm": 3.1
+    },
+    "L": {
+      "variacao_largura_mm": 0,
+      "abertura_central_adicional_mm": 3.28,
+      "projecao_labial_media_mm": -1.19,
+      "queda_maxima_arcada_inferior_mm": 2.87
+    },
+    "TD": {
+      "variacao_largura_mm": 0,
+      "abertura_central_adicional_mm": 2.1,
+      "projecao_labial_media_mm": -0.77,
+      "queda_maxima_arcada_inferior_mm": 1.88
+    },
+    "KG": {
+      "variacao_largura_mm": 0,
+      "abertura_central_adicional_mm": 4.59,
+      "projecao_labial_media_mm": -1.72,
+      "queda_maxima_arcada_inferior_mm": 4.06
+    },
+    "R": {
+      "variacao_largura_mm": -0.49,
+      "abertura_central_adicional_mm": 2.61,
+      "projecao_labial_media_mm": -0.39,
+      "queda_maxima_arcada_inferior_mm": 2.35
+    },
+    "CH": {
+      "variacao_largura_mm": -2.83,
+      "abertura_central_adicional_mm": 2.64,
+      "projecao_labial_media_mm": 1.45,
+      "queda_maxima_arcada_inferior_mm": 2
+    },
+    "SZ": {
+      "variacao_largura_mm": 0.16,
+      "abertura_central_adicional_mm": 2.15,
+      "projecao_labial_media_mm": -0.55,
+      "queda_maxima_arcada_inferior_mm": 1.36
+    }
+  },
+  "contato_FV_mediana_mm": 0.72,
+  "gravacao": {
+    "segundos": 2.496,
+    "poses": [
+      "Neutral",
+      "MBP",
+      "O",
+      "CH",
+      "I",
+      "AA"
+    ],
+    "fontes_de_audio": 1,
+    "rotacoes_cabeca_olho_palpebra_rad": [
+      0.054949678022309434,
+      0.21681057471311116,
+      0.5410513945480468
+    ]
+  },
+  "chromium": "156.0.8078.4"
+}

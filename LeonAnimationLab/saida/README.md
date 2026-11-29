@@ -1,5 +1,7 @@
 # Leon Animation Lab
 
+O visualizador abre **leon_lipsync.glb**, com 14 visemas, controle da mandíbula e reprodução sincronizada de áudio em português. Para testar a fala, selecione **Rosto** e use **Articulação da fala**. [Guia da fala e integração com a voz do JARVIS](FALA.md) · [Grade atual dos visemas](validacao/fala.png) · [Grade anterior](validacao/fala-antes.png)
+
 `leon_animated.glb` contém o personagem completo e os clipes esqueléticos **Blink** e **IdleHead**, em glTF 2.0. O GLB inclui as texturas e pode ser usado sozinho para reproduzir esses dois clipes. O olhar e a postura dinâmica usam os módulos JavaScript descritos abaixo. O laboratório roda em um projeto independente do JARVIS.
 
 [Contato visual e direções do olhar](validacao/olhar.png) · [Quadros da piscada renderizados após a reimportação](validacao/piscada.png) · [Inventário do modelo](validacao/inventario.json) · [Medições do teste WebGL](validacao/resultado.json)
@@ -33,18 +35,18 @@ O arquivo tem cerca de 293 MiB, incluindo 21 imagens de 4096 × 4096. No primeir
 | Pálpebras | A superfície palpebral faz parte da malha `24_head`. Há quatro segmentos superiores e quatro inferiores por olho. Os pivôs “a” ficam junto ao centro do globo e seus filhos “b” conduzem a pele. Os cantos e as dobras têm controles próprios. |
 | Olhos e cílios | As malhas `24_eyes` e `27_eyes.env` abrangem os globos e a camada ocular externa. A malha `5_brows-eyelashes` compartilha pesos palpebrais nos cílios. `7_eyewet` e `7_eyeshadows` completam o contorno. |
 | Cabeça e pescoço | `head neck lower_096` → `head neck upper_097` → `head_098`. |
-| Boca | A malha `24_mouth`, a mandíbula e os controles de lábios e língua continuam disponíveis para trabalho futuro. |
+| Boca | A malha `24_mouth`, a mandíbula e os controles de lábios e língua são utilizados pela versão de fala descrita em [FALA.md](FALA.md). |
 | Animação de origem | Zero clipes e zero morph targets. Os pesos originais permitem mover as pálpebras superiores e inferiores independentemente e obter fechamento completo. |
 
 O inventário identifica individualmente as malhas, seus materiais, todos os nós e pais, as juntas, os parâmetros dos materiais e os índices, formatos e dimensões de cada textura. Os prefixos de malha na tabela abreviam os nomes originais.
 
 ## Animações e geração
 
-**Blink** dura 296 ms. As duas pálpebras superiores descem sobre os globos em 92 ms, as inferiores sobem discretamente e a pose permanece fechada por 33 ms. A reabertura leva 171 ms. São 16 canais de rotação, calibrados para cada órbita. Os cílios acompanham a pele pelos pesos originais. Os ângulos e a curva temporal estão em `scripts/exportar.py`.
+**Blink** dura 296 ms. As duas pálpebras superiores descem sobre os globos em 92 ms, as inferiores sobem discretamente e a pose permanece fechada por 33 ms. A reabertura leva 171 ms. São 16 canais de rotação, calibrados para cada órbita. O exportador ajusta os pesos dos cílios superiores direitos à superfície da pálpebra sob a raiz de cada fio. Os ângulos e a curva temporal estão em `scripts/exportar.py`.
 
 **IdleHead** dura 12 segundos, com pequenas rotações distribuídas entre os dois ossos do pescoço e a cabeça. A curva periódica tem posições coincidentes nas pontas do clipe. Seus três canais podem ser reproduzidos junto com qualquer fase de **Blink**.
 
-O exportador acrescenta as trilhas diretamente ao GLB de cópia. Mantém o bloco binário de origem e acrescenta os dados de animação ao final. A hierarquia, os pesos, as malhas da boca, as imagens e os materiais originais são preservados. O processo usa Python e NumPy e dispensa Blender.
+O exportador acrescenta as trilhas diretamente ao GLB de cópia. Mantém o bloco binário de origem e acrescenta os dados de animação ao final. A cópia animada inclui os pesos corrigidos dos cílios superiores direitos e a cor castanha do material de cílios e sobrancelhas. O processo usa Python e NumPy e dispensa Blender.
 
 Para regenerar e conferir os arquivos, execute a partir desta pasta `saida/`, com Python 3.11+ e NumPy instalado.
 
@@ -134,7 +136,7 @@ A página em `validacao/` importa Three.js diretamente por um mapa de módulos e
 | --- | --- |
 | Globos visíveis de frente | 10.882 e 11.377 pixels na pose inicial. Zero em ambos a 92 e 125 ms. Na reabertura, as duas contagens voltam ao valor inicial. |
 | Vistas oblíquas | Zero pixels oculares na pose fechada nas sete vistas, incluindo vistas a ±35° na horizontal e ±20° na vertical. |
-| Região deformada por Blink | Deslocamento máximo de 8,98 mm na pele e 13,00 mm na malha de cílios e sobrancelhas. Zero na pele facial fora dos pesos palpebrais, nos globos, na boca e na jaqueta. |
+| Região deformada por Blink | Deslocamento máximo de 8,98 mm na pele e 12,59 mm na malha de cílios e sobrancelhas. Zero na pele facial fora dos pesos palpebrais, nos globos, na boca e na jaqueta. |
 | Repouso | Em 720 passos a 60 Hz, a cabeça chegou a 1,32° de rotação e 1,05°/s. Voltou à pose inicial no fim do loop. Tocar Blink simultaneamente preservou a rotação de IdleHead. |
 
 Para abrir o teste depois de instalar as dependências do visualizador, execute em `saida/` e acesse `http://127.0.0.1:8000/validacao/`.
@@ -153,4 +155,4 @@ Em close, o erro angular de cada pupila ao mirar a câmera ficou abaixo de 0,01�
 
 ## Crédito do modelo
 
-O GLB recebido credita **zHairezt** pelo modelo *Leon S.Keneddy R4R (With Bones)* e informa a licença CC BY 4.0. Esta versão acrescenta os clipes Blink e IdleHead. [Modelo de origem](https://sketchfab.com/3d-models/leon-skeneddy-r4r-with-bones-d3d198784a7a4e0fbc789dc7778b9db1) · [Licença indicada no arquivo](https://creativecommons.org/licenses/by/4.0/)
+O GLB recebido credita **zHairezt** pelo modelo *Leon S.Keneddy R4R (With Bones)* e informa a licença CC BY 4.0. As versões do laboratório acrescentam Blink, IdleHead e, na edição de fala, os controles de articulação. [Modelo de origem](https://sketchfab.com/3d-models/leon-skeneddy-r4r-with-bones-d3d198784a7a4e0fbc789dc7778b9db1) · [Licença indicada no arquivo](https://creativecommons.org/licenses/by/4.0/)

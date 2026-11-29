@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="./src/style.css">
 </head>
 <body>
-  <header><h1>Leon Animation Lab</h1><span class="file">leon_animated.glb</span></header>
+  <header><h1>Leon Animation Lab</h1><span class="file">leon_lipsync.glb</span></header>
   <main>
     <section class="stage" aria-label="Visualização do modelo 3D">
       <canvas aria-label="Modelo do Leon. Arraste para girar e use a roda para aproximar." tabindex="0"></canvas>
@@ -48,6 +48,24 @@
         <legend>Piscada</legend>
         <label><span>Piscadas automáticas</span><input id="auto" type="checkbox" checked disabled></label>
         <button class="blink" id="blink" disabled>Piscar agora</button>
+      </fieldset>
+      <fieldset class="speech">
+        <legend>Articulação da fala</legend>
+        <label><span>Sincronizar a boca</span><input id="sync" type="checkbox" checked disabled></label>
+        <label class="amount" for="jaw">Abertura da mandíbula</label>
+        <input id="jaw" type="range" min="0" max="100" value="0" disabled>
+        <div id="poses" aria-label="Testar visemas"></div>
+        <nav class="pose-grids" aria-label="Comparar visemas">
+          <a id="grid-after" target="_blank" rel="noopener">Grade atual</a>
+          <a id="grid-before" target="_blank" rel="noopener">Grade anterior</a>
+        </nav>
+        <label for="speech-audio">Áudio da fala</label><input id="speech-audio" type="file" accept="audio/*,.wav" disabled>
+        <label for="transcript">Texto pronunciado</label><textarea id="transcript" rows="2" lang="pt-BR"></textarea>
+        <label for="speech-timing">Tempos em JSON (opcional)</label><input id="speech-timing" type="file" accept=".json,application/json" disabled>
+        <div class="aim-buttons"><button id="play-speech" disabled>Reproduzir</button><button id="stop-speech" disabled>Parar</button></div>
+        <progress id="speech-progress" value="0" max="1" aria-label="Progresso da fala"></progress>
+        <p class="aim-status">Visema ativo <strong id="viseme">Neutral</strong></p>
+        <p id="speech-status" role="status" class="field-note"></p>
       </fieldset>
       <p class="hint">Arraste para girar. Use a roda do mouse ou dois dedos para ajustar a distância.</p>
     </aside>

@@ -44,3 +44,12 @@ input[type="range"] {width:100%; margin:.35rem 0 .55rem; accent-color:#285773; c
 .aim-status {display:flex; justify-content:space-between; gap:.5rem; font-size:.85rem; margin:.55rem 0 .25rem}
 .field-note {font-size:.79rem; color:#4c616c; margin:0; line-height:1.45}
 @media(min-width:741px) { .stage {position:sticky; top:1rem} }
+.speech input[type=file],.speech textarea,.speech progress {width:100%;font:inherit}
+.speech textarea {border:1px solid #9aafb9;border-radius:4px;padding:.4rem;resize:vertical}
+.speech input[type=file] {font-size:.8rem}
+#poses {display:grid;grid-template-columns:repeat(4,1fr);gap:.22rem}
+#poses button {font-size:.82rem;background:#d4e0e6;padding:.4rem .2rem}
+.speech label:has(+input[type=file]),.speech label:has(+textarea) {border:0;padding-bottom:.25rem}
+
+.pose-grids {display:flex; gap:1rem; margin:.5rem 0; font-size:.83rem}
+.pose-grids a {color:#274e66; text-underline-offset:.16em}
