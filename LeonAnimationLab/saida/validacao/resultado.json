@@ -1,0 +1,155 @@
+{
+  "clipes": {
+    "Blink": {
+      "segundos": 0.29600000381469727,
+      "canais": 16
+    },
+    "IdleHead": {
+      "segundos": 12,
+      "canais": 3
+    }
+  },
+  "deslocamento_maximo_mm": {
+    "pele": 8.982309286317944,
+    "cilios_e_sobrancelhas": 13.000833413836872,
+    "globos": 0,
+    "boca": 0,
+    "jaqueta": 0
+  },
+  "deslocamento_maximo_face_fora_das_palpebras_mm": 0,
+  "idle": {
+    "giro_maximo_graus": 1.3207232755277583,
+    "velocidade_maxima_graus_s": 1.0488598984063333
+  },
+  "cobertura": [
+    {
+      "horizontal": 0,
+      "vertical": 0,
+      "pixels_abertos": [
+        10882,
+        11377
+      ],
+      "pixels_fechados": [
+        0,
+        0
+      ]
+    },
+    {
+      "horizontal": -35,
+      "vertical": 0,
+      "pixels_abertos": [
+        9443,
+        8542
+      ],
+      "pixels_fechados": [
+        0,
+        0
+      ]
+    },
+    {
+      "horizontal": 35,
+      "vertical": 0,
+      "pixels_abertos": [
+        8142,
+        9766
+      ],
+      "pixels_fechados": [
+        0,
+        0
+      ]
+    },
+    {
+      "horizontal": 0,
+      "vertical": -20,
+      "pixels_abertos": [
+        11218,
+        11597
+      ],
+      "pixels_fechados": [
+        0,
+        0
+      ]
+    },
+    {
+      "horizontal": 0,
+      "vertical": 20,
+      "pixels_abertos": [
+        7083,
+        8475
+      ],
+      "pixels_fechados": [
+        0,
+        0
+      ]
+    },
+    {
+      "horizontal": -35,
+      "vertical": -20,
+      "pixels_abertos": [
+        10026,
+        8971
+      ],
+      "pixels_fechados": [
+        0,
+        0
+      ]
+    },
+    {
+      "horizontal": 35,
+      "vertical": -20,
+      "pixels_abertos": [
+        8395,
+        10027
+      ],
+      "pixels_fechados": [
+        0,
+        0
+      ]
+    }
+  ],
+  "amostras_frontais": [
+    {
+      "segundos": 0,
+      "pixels": [
+        10882,
+        11377
+      ]
+    },
+    {
+      "segundos": 0.046,
+      "pixels": [
+        3248,
+        4696
+      ]
+    },
+    {
+      "segundos": 0.092,
+      "pixels": [
+        0,
+        0
+      ]
+    },
+    {
+      "segundos": 0.125,
+      "pixels": [
+        0,
+        0
+      ]
+    },
+    {
+      "segundos": 0.2,
+      "pixels": [
+        1971,
+        3434
+      ]
+    },
+    {
+      "segundos": 0.296,
+      "pixels": [
+        10882,
+        11377
+      ]
+    }
+  ],
+  "chromium": "156.0.8078.4"
+}

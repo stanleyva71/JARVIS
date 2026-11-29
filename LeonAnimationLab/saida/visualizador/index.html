@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#e7edf0">
+  <title>Leon Animation Lab</title>
+  <link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+  <header><h1>Leon Animation Lab</h1><span class="file">leon_animated.glb</span></header>
+  <main>
+    <section class="stage" aria-label="Visualização do modelo 3D">
+      <canvas aria-label="Modelo do Leon. Arraste para girar e use a roda para aproximar." tabindex="0"></canvas>
+      <div id="status" role="status">Carregando modelo…</div>
+      <div class="bar">
+        <div class="presets" aria-label="Enquadramento">
+          <button id="bust" aria-pressed="true" disabled>Busto</button>
+          <button id="face" aria-pressed="false" disabled>Rosto</button>
+        </div>
+        <div class="zoom">
+          <button id="out" aria-label="Afastar câmera" disabled>−</button>
+          <button id="in" aria-label="Aproximar câmera" disabled>+</button>
+        </div>
+      </div>
+    </section>
+    <aside>
+      <fieldset>
+        <legend>Olhar</legend>
+        <label><span>Movimento dos olhos</span><input id="eyes" type="checkbox" checked disabled></label>
+        <label><span>Contato visual automático</span><input id="contact" type="checkbox" checked disabled></label>
+        <label class="amount" for="eye-gain"><span>Intensidade ocular</span><output id="eye-value" for="eye-gain">100%</output></label>
+        <input type="range" id="eye-gain" min="0" max="150" step="5" value="100" disabled>
+        <div class="aim-buttons" role="group" aria-label="Fixar alvo por quatro segundos">
+          <button id="look-left" title="Esquerda do Leon" disabled>Esquerda</button>
+          <button id="look-camera" disabled>Câmera</button>
+          <button id="look-right" title="Direita do Leon" disabled>Direita</button>
+        </div>
+        <p class="aim-status">Alvo do olhar <strong id="aim-state">Ambiente</strong></p>
+        <p class="field-note">Direções do ponto de vista do Leon. Cada comando dura 4 segundos.</p>
+      </fieldset>
+      <fieldset>
+        <legend>Cabeça e pescoço</legend>
+        <label><span>Movimento da cabeça</span><input id="idle" type="checkbox" checked disabled></label>
+        <label class="amount" for="head-gain"><span>Intensidade da cabeça</span><output id="head-value" for="head-gain">100%</output></label>
+        <input type="range" id="head-gain" min="0" max="150" step="5" value="100" disabled>
+      </fieldset>
+      <fieldset>
+        <legend>Piscada</legend>
+        <label><span>Piscadas automáticas</span><input id="auto" type="checkbox" checked disabled></label>
+        <button class="blink" id="blink" disabled>Piscar agora</button>
+      </fieldset>
+      <p class="hint">Arraste para girar. Use a roda do mouse ou dois dedos para ajustar a distância.</p>
+    </aside>
+  </main>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
