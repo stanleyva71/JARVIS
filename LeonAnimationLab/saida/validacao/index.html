@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verificação independente do Leon</title>
+<style>
+  body {font:16px/1.45 system-ui,sans-serif;color:#183340;background:#eff2f3;margin:1.5rem auto;padding:0 1rem;max-width:58rem}
+  h1 {font-size:1.7rem} pre {white-space:pre-wrap;overflow-wrap:anywhere}
+  #frames {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;background:#eff2f3;padding:.6rem}
+  figure {margin:0} figure canvas {width:100%;display:block} figcaption {padding:.3rem 0;font-weight:600}
+</style>
+<h1>Verificação independente do Leon</h1>
+<p id="status">Importando o GLB e avaliando as poses…</p>
+<div id="frames"></div><pre id="result"></pre>
+<script type="importmap">
+{"imports":{"three":"../visualizador/node_modules/three/build/three.module.js","three/addons/":"../visualizador/node_modules/three/examples/jsm/"}}
+</script>
+<script type="module">
+  if (new URLSearchParams(location.search).has('comportamento')) {
+    await import('./comportamento.js');
+  } else {
+    await import('./verificar.js');
+  }
+</script>
+</html>

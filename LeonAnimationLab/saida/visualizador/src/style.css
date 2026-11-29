@@ -1,0 +1,46 @@
+:root {font: 1rem/1.5 "Barlow", "Segoe UI", system-ui, sans-serif; color:#172d3c; background:#e7edf0; color-scheme:light}
+* {box-sizing:border-box}
+body {margin:0; min-height:100svh}
+header {padding:1rem clamp(1rem,3vw,3rem); display:flex; align-items:baseline; justify-content:space-between; gap:1rem}
+h1 {margin:0; font-family:"Barlow Condensed","Arial Narrow",sans-serif; letter-spacing:-.052em; font-size:clamp(1.6rem,4vw,2.6rem); font-weight:650}
+.file,.hint {color:#4c616c; font-size:.88rem}
+main {display:grid; grid-template-columns:minmax(0,1fr) clamp(15rem,22vw,21rem); gap:clamp(1rem,3vw,3rem); padding:0 clamp(1rem,3vw,3rem) 1rem}
+.stage {position:relative; isolation:isolate; height:calc(100svh - 6.7rem); min-height:25rem; background:radial-gradient(ellipse at 48% 36%, #bac8d0,#8196a4); overflow:hidden; border-radius:6px}
+canvas {width:100%;height:100%;display:block;touch-action:none}
+#status {position:absolute; inset:42% 8% auto; margin:auto; width:fit-content; max-width:84%; background:#eef3f6; border-radius:4px; padding:.6rem 1rem; text-align:center}
+#status[hidden] {display:none}
+.bar {position:absolute; bottom:1rem; left:1rem; right:1rem; display:flex; justify-content:space-between; pointer-events:none}
+.presets,.zoom {display:flex; padding:3px; gap:2px; border-radius:6px; background:#eef3f6ed; pointer-events:auto}
+button {font:inherit; color:inherit; cursor:pointer; border:0; border-radius:4px; background:transparent; padding:.45rem .85rem; font-weight:570}
+button:disabled,input:disabled {opacity:.55;cursor:wait}
+button:enabled:hover {background:#d0dee5}
+button[aria-pressed="true"],button[aria-pressed="true"]:enabled:hover,.blink {background:#244559; color:white}
+.zoom button {min-width:2.4rem;font-size:1.1rem}
+aside {align-self:start; padding-block:.6rem}
+h2 {font-size:1.45rem; letter-spacing:-.045em; margin:0 0 1.25rem}
+.blink {width:100%; padding:.78rem; margin-top:.75rem}
+.blink:enabled:hover {background:#335b72}
+label {display:flex; gap:.5rem; align-items:center; justify-content:space-between; border-bottom:1px solid #bdcbd2; padding:.64rem 0; cursor:pointer}
+input[type="checkbox"] {appearance:none; flex:none; position:relative; width:2.3rem; height:1.35rem; border-radius:1rem; background:#71838d; cursor:pointer; margin:0}
+input[type="checkbox"]:checked {background:#285773}
+input[type="checkbox"]::after {content:""; position:absolute; top:.2rem; left:.2rem; width:.95rem; height:.95rem; border-radius:50%; background:white}
+input[type="checkbox"]:checked::after {left:1.15rem}
+:focus-visible {outline:3px solid #236e96; outline-offset:2px}
+.hint {max-width:32ch; margin-top:1.4rem}
+@media(max-width:740px) {
+  header {align-items:center} .file {font-size:.71rem}
+  main {grid-template-columns:1fr;gap:.65rem}
+  .stage {height:59svh;min-height:19rem}
+  aside {padding-bottom:1rem} h2 {margin-bottom:.7rem}
+}
+
+fieldset {padding:0; border:0; margin:0 0 1.2rem; min-width:0}
+legend {font-size:1.3rem; letter-spacing:-.035em; font-weight:650; padding:0; margin-bottom:.15rem}
+.amount {border:0; cursor:default; padding:.55rem 0 .1rem; font-size:.89rem}
+output {font-variant-numeric:tabular-nums; color:#415763}
+input[type="range"] {width:100%; margin:.35rem 0 .55rem; accent-color:#285773; cursor:pointer}
+.aim-buttons {display:flex; flex-wrap:wrap; gap:.25rem; margin:.5rem 0}
+.aim-buttons button {flex:1; background:#d4e0e6; font-size:.88rem; padding:.4rem .3rem}
+.aim-status {display:flex; justify-content:space-between; gap:.5rem; font-size:.85rem; margin:.55rem 0 .25rem}
+.field-note {font-size:.79rem; color:#4c616c; margin:0; line-height:1.45}
+@media(min-width:741px) { .stage {position:sticky; top:1rem} }
